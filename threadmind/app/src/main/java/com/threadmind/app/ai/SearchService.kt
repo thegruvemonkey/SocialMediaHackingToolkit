@@ -20,6 +20,8 @@ data class SearchUpdate(
     val skipped: Int = 0,
     val finished: Boolean = false,
     val error: String? = null,
+    /** The AI refused because no ThreadMind window was in front. The keyboard retries behind one. */
+    val blockedInBackground: Boolean = false,
 )
 
 class SearchService(private val dao: AppDao, private val engine: () -> AiEngine) {
@@ -51,7 +53,7 @@ class SearchService(private val dao: AppDao, private val engine: () -> AiEngine)
         val ranked = rank(terms, own.toSet(), threadId)
         state = state.copy(related = ranked.take(12))
         failure?.let {
-            emit(state.copy(finished = true, status = "", error = it.message))
+            emit(state.copy(finished = true, status = "", error = it.message, blockedInBackground = it.kind == Kind.BACKGROUND))
             return@flow
         }
         if (ranked.isEmpty()) {
@@ -84,7 +86,7 @@ class SearchService(private val dao: AppDao, private val engine: () -> AiEngine)
                 return@flow
             } catch (e: AiException) {
                 if (e.kind == Kind.TOO_LARGE && budget > 800) { budget = budget * 6 / 10; continue }
-                emit(state.copy(finished = true, status = "", error = e.message))
+                emit(state.copy(finished = true, status = "", error = e.message, blockedInBackground = e.kind == Kind.BACKGROUND))
                 return@flow
             }
         }

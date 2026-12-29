@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,7 @@ fun OnboardingScreen(vm: MainViewModel, snackbar: @Composable () -> Unit) {
             Text("Welcome to ThreadMind", Modifier.padding(top = 24.dp), style = MaterialTheme.typography.headlineMedium)
             Text("Draft replies, search years of texts and keep notes on the people you talk to. The AI runs on this phone, with no key or account.", style = MaterialTheme.typography.bodyLarge)
             AccessPanel(vm)
+            KeyboardPanel(vm)
             NanoPanel(vm)
             Button(vm::finishOnboarding, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(if (vm.access.sms) "Start" else "Continue without messages") }
         }
@@ -64,6 +66,7 @@ fun SettingsTab(vm: MainViewModel, modifier: Modifier) {
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(16.dp)) {
+        KeyboardPanel(vm)
         AccessPanel(vm)
         NanoPanel(vm)
         CloudPanel(vm)
@@ -146,6 +149,19 @@ private fun AccessRow(title: String, detail: String, on: Boolean, onAllow: () ->
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (on) Icon(Icons.Rounded.CheckCircle, "Allowed", tint = MaterialTheme.colorScheme.primary) else FilledTonalButton(onAllow) { Text("Allow") }
+    }
+}
+
+@Composable
+private fun KeyboardPanel(vm: MainViewModel) {
+    val context = LocalContext.current
+    Panel {
+        Text("ThreadMind Keyboard", style = MaterialTheme.typography.titleMedium)
+        Text("Reply, search and rewrite from the keyboard inside Google Messages. The 🌐 key switches back to your usual keyboard.", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
+        if (!vm.keyboardOn) {
+            Text("Android warns that any keyboard could collect what you type. This one stores nothing you type, and the AI reads the message box only when you tap Reply or Rewrite.", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall)
+            FilledTonalButton({ context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }) { Text("1. Turn it on") }
+        } else FilledTonalButton({ context.getSystemService(InputMethodManager::class.java).showInputMethodPicker() }) { Text("2. Switch to it") }
     }
 }
 

@@ -54,6 +54,25 @@
             </intent-filter>
         </activity>
 
+        <!-- Shown only when Android won't let on-device AI run behind the keyboard alone. -->
+        <activity
+            android:name=".keyboard.AiWindowActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ThreadMind.Clear" />
+
+        <service
+            android:name=".keyboard.KeyboardService"
+            android:exported="true"
+            android:label="@string/keyboard_name"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/keyboard" />
+        </service>
+
         <service
             android:name=".overlay.BubbleService"
             android:exported="false"

@@ -60,6 +60,8 @@ dependencies {
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
 
+    implementation("androidx.emoji2:emoji2-emojipicker:1.6.0")
+
     // Gemini Nano, on-device through Android AICore
     implementation("com.google.mlkit:genai-prompt:1.0.0")
 

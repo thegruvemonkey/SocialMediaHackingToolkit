@@ -9,6 +9,7 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -97,6 +98,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         access = readAccess()
         if (access.contacts && !before.contacts) { a.contacts.clearCache(); refreshNames() }
         bubbleOn = BubbleService.running
+        keyboardOn = readKeyboardOn()
         checkNano()
         if (onboarded) sync()
     }
@@ -114,6 +116,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    var keyboardOn by mutableStateOf(readKeyboardOn()); private set
+    private fun readKeyboardOn() = a.getSystemService(InputMethodManager::class.java).enabledInputMethodList.any { it.packageName == a.packageName }
 
     var bubbleOn by mutableStateOf(BubbleService.running); private set
     fun setBubble(on: Boolean) {
@@ -158,10 +163,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         syncing = true
         viewModelScope.launch {
             try {
-                val from = if (full) SyncCursor() else a.prefs.cursor
-                val result = a.sms.sync(from) { syncStatus = "Read %,d messages…".format(it) }
-                a.prefs.cursor = result.cursor
-                if (full) snack(if (result.added == 0) "Everything is already up to date" else "Added %,d messages".format(result.added))
+                val added = a.syncMessages(full) { syncStatus = "Read %,d messages…".format(it) }
+                if (full) snack(if (added == 0) "Everything is already up to date" else "Added %,d messages".format(added))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

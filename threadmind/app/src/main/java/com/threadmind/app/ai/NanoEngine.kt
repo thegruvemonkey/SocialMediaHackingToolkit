@@ -78,9 +78,11 @@ class NanoEngine : AiEngine {
                 }
                 if (text.isBlank()) throw AiException(Kind.BLOCKED, "Gemini Nano returned nothing for this text. Try rephrasing or using fewer messages.")
                 return@flow
-            } catch (e: GenAiException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 // AICore rate-limits bursts; it says how long to wait.
-                if (e.errorCode != ErrorCode.BUSY || text.isNotEmpty() || ++attempt > 6) throw explain(e)
+                if (e !is GenAiException || e.errorCode != ErrorCode.BUSY || text.isNotEmpty() || ++attempt > 6) throw explain(e)
                 delay(e.retryDelay.toMillis().takeIf { it > 0 }?.coerceAtMost(60_000) ?: (1000L shl attempt))
             }
         }
@@ -94,7 +96,7 @@ class NanoEngine : AiEngine {
             ErrorCode.BUSY -> AiException(Kind.QUOTA, "Gemini Nano is busy. Wait a moment and retry.", e)
             ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED ->
                 AiException(Kind.QUOTA, "Android's battery limit for on-device AI was reached. Try again in about an hour.", e)
-            ErrorCode.BACKGROUND_USE_BLOCKED -> AiException(Kind.OTHER, "Gemini Nano only runs while ThreadMind is open on screen. Retry now.", e)
+            ErrorCode.BACKGROUND_USE_BLOCKED -> AiException(Kind.BACKGROUND, "Gemini Nano only runs while ThreadMind is open on screen. Retry now.", e)
             ErrorCode.REQUEST_PROCESSING_ERROR, ErrorCode.RESPONSE_PROCESSING_ERROR, ErrorCode.RESPONSE_GENERATION_ERROR ->
                 AiException(Kind.BLOCKED, "Gemini Nano declined or couldn't process this text.", e)
             ErrorCode.NOT_AVAILABLE, ErrorCode.FEATURE_NOT_FOUND ->

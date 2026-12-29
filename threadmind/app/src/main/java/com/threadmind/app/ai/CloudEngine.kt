@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -37,6 +38,8 @@ class CloudEngine(
                 if (!canFallBack) throw e.explain()
             } catch (e: IOException) {
                 throw AiException(Kind.OTHER, "Couldn't reach Gemini. Check your connection and retry.", e)
+            } catch (e: JSONException) {
+                throw AiException(Kind.OTHER, "Gemini sent an answer ThreadMind couldn't read. Retry.", e)
             }
         }
     }.flowOn(Dispatchers.IO)

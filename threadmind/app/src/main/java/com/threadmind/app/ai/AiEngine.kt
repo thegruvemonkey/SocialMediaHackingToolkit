@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.last
 
 class AiException(val kind: Kind, message: String, cause: Throwable? = null) : Exception(message, cause) {
-    enum class Kind { TOO_LARGE, QUOTA, NOT_READY, BLOCKED, OTHER }
+    enum class Kind { TOO_LARGE, QUOTA, NOT_READY, BLOCKED, BACKGROUND, OTHER }
 }
 
 data class AiRequest(val prompt: String, val image: Bitmap? = null, val maxOutputTokens: Int = 600, val temperature: Float = 0.3f)

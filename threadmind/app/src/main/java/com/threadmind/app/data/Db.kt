@@ -119,6 +119,12 @@ interface AppDao {
     @Query("SELECT * FROM messages WHERE threadId = :threadId AND (timestamp > :ts OR (timestamp = :ts AND id >= :id)) ORDER BY timestamp, id LIMIT :n")
     suspend fun fromHere(threadId: Long, ts: Long, id: Long, n: Int): List<MessageEntity>
 
+    @Query("SELECT body FROM messages WHERE fromMe = 1 ORDER BY timestamp DESC LIMIT :n")
+    suspend fun sentBodies(n: Int): List<String>
+
+    @Query("SELECT * FROM threads WHERE messageCount > 0 ORDER BY lastTimestamp DESC LIMIT :n")
+    suspend fun recentThreads(n: Int): List<ThreadEntity>
+
     @Query("SELECT * FROM messages WHERE id = :id")
     suspend fun message(id: Long): MessageEntity?
 

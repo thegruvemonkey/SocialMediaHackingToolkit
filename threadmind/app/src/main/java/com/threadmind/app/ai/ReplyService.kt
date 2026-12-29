@@ -24,7 +24,7 @@ class ReplyService(private val engine: () -> AiEngine) {
     fun draftsForText(conversation: String, tone: Tone, steer: String): Flow<List<String>> =
         run { budget -> prompt(conversation.takeLast(budget), tone, steer) }
 
-    fun refine(draft: String, change: String): Flow<List<String>> = run {
+    fun refine(draft: String, change: String): Flow<List<String>> = run(single = true) {
         "Rewrite this text message as asked. Keep facts the same and write only the new message, on one line starting with \"1) \".\n\nMessage: $draft\nChange: $change"
     }
 
@@ -47,16 +47,20 @@ class ReplyService(private val engine: () -> AiEngine) {
         appendLine().append("Replies from Me:")
     }
 
-    private fun run(prompt: (Int) -> String): Flow<List<String>> = flow {
+    private fun run(single: Boolean = false, prompt: (Int) -> String): Flow<List<String>> = flow {
         val ai = engine()
         var budget = ai.promptBudget(OUT) - 800
         while (true) {
             try {
                 var last = emptyList<String>()
+                var whole = ""
                 ai.stream(AiRequest(prompt(budget), maxOutputTokens = OUT, temperature = 0.8f)).collect { text ->
+                    whole = text
                     last = parse(text)
                     if (last.isNotEmpty()) emit(last)
                 }
+                // One rewrite is clear without its number, which small models sometimes forget.
+                if (last.isEmpty() && single && whole.isNotBlank()) { last = listOf(clean(whole)); emit(last) }
                 if (last.isEmpty()) throw AiException(AiException.Kind.OTHER, "The AI's answer wasn't usable. Tap retry.")
                 return@flow
             } catch (e: AiException) {

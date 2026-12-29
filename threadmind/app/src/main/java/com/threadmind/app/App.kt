@@ -10,6 +10,9 @@ import com.threadmind.app.data.ContactsRepo
 import com.threadmind.app.data.MessageStore
 import com.threadmind.app.data.SmsSync
 import com.threadmind.app.data.SyncCursor
+import com.threadmind.app.keyboard.KeyboardController
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class App : Application() {
     val prefs by lazy { Prefs(this) }
@@ -19,6 +22,16 @@ class App : Application() {
     val sms by lazy { SmsSync(contentResolver, store) }
     val nano by lazy { NanoEngine() }
     val cloud by lazy { CloudEngine({ prefs.apiKey }) }
+
+    val keyboard by lazy { KeyboardController(this) }
+    private val syncLock = Mutex()
+
+    /** The app and the keyboard share one saved position, so only one of them syncs at a time. */
+    suspend fun syncMessages(full: Boolean = false, onProgress: (Int) -> Unit = {}): Int = syncLock.withLock {
+        val result = sms.sync(if (full) SyncCursor() else prefs.cursor, onProgress)
+        prefs.cursor = result.cursor
+        result.added
+    }
 
     /** Replaced in tests. */
     var engine: () -> AiEngine = { if (prefs.useCloud) cloud else nano }
