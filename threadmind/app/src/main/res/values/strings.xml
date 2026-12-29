@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ThreadMind</string>
+    <string name="ask_threadmind">Ask ThreadMind</string>
+    <string name="keyboard_name">ThreadMind Keyboard</string>
+</resources>
