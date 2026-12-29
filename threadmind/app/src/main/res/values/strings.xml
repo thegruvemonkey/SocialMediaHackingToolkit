@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ThreadMind</string>
+    <string name="ask_threadmind">Ask ThreadMind</string>
+</resources>
